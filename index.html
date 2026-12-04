@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flowers for you ♡</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #05030a;
+      color: #ffe4ef;
+      font-family: Georgia, serif;
+      overflow: hidden;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .message {
+      position: fixed;
+      bottom: 7%;
+      width: 100%;
+      text-align: center;
+      padding: 20px;
+      opacity: 0;
+      animation: appear 2s 3s forwards;
+      pointer-events: none;
+    }
+
+    h1 {
+      font-weight: 400;
+      font-size: clamp(27px, 5vw, 48px);
+      margin: 0 0 12px;
+      text-shadow: 0 0 20px #ff397e;
+    }
+
+    p {
+      font-size: 16px;
+      color: #dca6be;
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    button {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #170b19;
+      color: #ffc7df;
+      border: 1px solid #633349;
+      border-radius: 30px;
+      padding: 9px 16px;
+      cursor: pointer;
+    }
+
+    @keyframes appear {
+      to {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="garden"></canvas>
+
+  <div class="message">
+    <h1>Flowers for my favorite person ♡</h1>
+    <p>
+      If I can't give you flowers every day,<br>
+      I'll code you ones that never fade.
+    </p>
+  </div>
+
+  <button id="replay">Bloom again ↻</button>
+
+  <script>
+    const canvas = document.getElementById('garden');
+    const ctx = canvas.getContext('2d');
+
+    let w, h, dpr;
+    let start = performance.now();
+    let points = [];
+    let seed = 17;
+
+    // Deterministic PRNG so the bouquet layout is reproducible
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    function add(x, y, z, c, a, r) {
+      points.push({ x, y, z, c, a, r, delay: rand() * 0.6 });
+    }
+
+    function mix(a, b, t) {
+      return a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    }
+
+    function rgb(c) {
+      return c.join(',');
+    }
+
+    function petal(cx, cy, s, angle, tilt) {
+      const ca = Math.cos(angle);
+      const sa = Math.sin(angle);
+
+      for (let i = 0; i < 6200; i++) {
+        const t = rand();
+        const u = rand() * 2 - 1;
+        const wid = Math.pow(Math.sin(Math.PI * t), 0.82) * (0.29 + 0.11 * t);
+        const along = t * 1.03;
+        const side = u * wid;
+        const curl = 0.22 * Math.pow(t, 3) + 0.11 * u * u * Math.sin(Math.PI * t);
+
+        const x = (side * ca + along * sa) * s;
+        const y = (side * sa - along * ca) * s;
+
+        const edge = Math.pow(Math.abs(u), 12) + Math.pow(t, 18);
+        let c = mix([112, 4, 40], [245, 23, 102], Math.sin(t * Math.PI) * 0.8 + 0.14);
+        c = mix(c, [255, 188, 230], Math.min(1, edge * 0.9));
+
+        if (t < 0.22) {
+          c = mix(c, [191, 210, 55], (1 - t / 0.22) * 0.85);
+        }
+        if (rand() < 0.035 && t > 0.15 && t < 0.67 && Math.abs(u) < 0.72) {
+          c = [73, 6, 35];
+        }
+
+        const vein = Math.abs(Math.sin(u * 19 + t * 4));
+        if (vein < 0.07) {
+          c = mix(c, [255, 120, 175], 0.35);
+        }
+
+        add(
+          cx + x,
+          cy + y * tilt + curl * s * 0.19,
+          curl * s,
+          rgb(c),
+          0.3 + rand() * 0.65,
+          0.5 + rand() * 0.75
+        );
+      }
+    }
+
+    function stem(x1, y1, x2, y2, s) {
+      for (let i = 0; i < 2600; i++) {
+        const t = rand();
+        const v = (rand() - 0.5) * s;
+        add(
+          x1 + (x2 - x1) * t + Math.sin(t * Math.PI) * 20 + v,
+          y1 + (y2 - y1) * t,
+          0,
+          rgb(mix([8, 37, 29], [75, 143, 61], rand())),
+          0.5 + rand() * 0.4,
+          0.8
+        );
+      }
+    }
+
+    function leaf(x, y, len, ang) {
+      for (let i = 0; i < 3500; i++) {
+        const t = rand();
+        const u = rand() * 2 - 1;
+        const side = u * Math.sin(t * Math.PI) * len * 0.17;
+        const c = mix([12, 48, 31], [101, 152, 55], (1 - Math.abs(u)) * 0.7 + rand() * 0.25);
+
+        add(
+          x + Math.sin(ang) * t * len + Math.cos(ang) * side,
+          y - Math.cos(ang) * t * len + Math.sin(ang) * side,
+          0,
+          rgb(c),
+          0.5,
+          0.75
+        );
+      }
+    }
+
+    function lily(x, y, s, rot, tilt) {
+      for (let i = 0; i < 6; i++) {
+        petal(x, y, s, rot + (i * Math.PI) / 3, tilt);
+      }
+
+      // Stamens and anthers
+      for (let j = 0; j < 6; j++) {
+        const a = rot + (j * Math.PI) / 3 + 0.25;
+        const ex = x + Math.sin(a) * s * 0.43;
+        const ey = y - Math.cos(a) * s * 0.43 * tilt;
+
+        for (let i = 0; i < 350; i++) {
+          const t = rand();
+          add(
+            x + (ex - x) * t + (rand() - 0.5) * 2,
+            y + (ey - y) * t + (rand() - 0.5) * 2,
+            30,
+            '198,223,79',
+            0.85,
+            0.8
+          );
+        }
+
+        for (let i = 0; i < 220; i++) {
+          const t = rand() * 2 * Math.PI;
+          const r = Math.sqrt(rand());
+          add(
+            ex + Math.cos(t) * r * 5,
+            ey + Math.sin(t) * r * 9,
+            32,
+            '238,166,52',
+            0.9,
+            0.85
+          );
+        }
+      }
+    }
+
+    function build() {
+      points = [];
+      seed = 17;
+
+      stem(0, 252, -112, -135, 8);
+      stem(0, 252, 103, -68, 8);
+      stem(0, 252, -55, 98, 9);
+
+      leaf(-7, 190, 168, -0.65);
+      leaf(12, 207, 190, 0.7);
+      leaf(25, 93, 150, 0.72);
+      leaf(80, -86, 130, 0.23);
+
+      lily(-112, -135, 127, -0.33, 0.88);
+      lily(103, -68, 137, 0.36, 1);
+      lily(-55, 98, 116, 0.5, 0.72);
+
+      // Depth-sort back to front
+      points.sort((a, b) => a.z - b.z);
+    }
+
+    function resize() {
+      dpr = Math.min(devicePixelRatio, 2);
+      w = innerWidth;
+      h = innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    build();
+
+    document.getElementById('replay').onclick = () => {
+      start = performance.now();
+      const message = document.querySelector('.message');
+      message.style.animation = 'none';
+      void message.offsetWidth;
+      message.style.animation = '';
+    };
+
+    function draw(now) {
+      const t = (now - start) / 1000;
+
+      ctx.fillStyle = '#05030a';
+      ctx.fillRect(0, 0, w, h);
+
+      const scale = Math.min(w / 535, h / 760) * 0.94;
+      const cx = w / 2;
+      const cy = h * 0.41;
+      const bloom = Math.min(1, Math.max(0, (t - 0.15) / 2.6));
+      const ease = 1 - Math.pow(1 - bloom, 3);
+      const sway = Math.sin(t * 0.7) * 0.018;
+
+      for (const p of points) {
+        const visibility = Math.min(1, Math.max(0, (bloom - p.delay) * 4));
+        if (!visibility) continue;
+
+        const x = p.x * ease;
+        const y = p.y * ease;
+        const glitch = t < 1.4
+          ? Math.sin(y * 0.4 + t * 18) * Math.max(0, 1 - t / 1.4) * 65
+          : 0;
+
+        const px = cx + (x + y * sway + glitch) * scale;
+        const py = cy + (y - x * sway) * scale;
+
+        ctx.fillStyle = `rgba(${p.c},${p.a * visibility})`;
+        const r = Math.max(0.45, p.r * scale);
+        ctx.fillRect(px, py, r * 1.6, r);
+      }
+
+      // Floating ambient sparkles
+      for (let i = 0; i < 48; i++) {
+        const x = cx + Math.sin(i * 87.4 + t * 0.16) * w * 0.45;
+        const y = cy + Math.cos(i * 49.3 + t * 0.12) * h * 0.36;
+        const alpha = (0.12 + 0.2 * Math.sin(i + t) ** 2) * ease;
+
+        ctx.fillStyle = `rgba(255,156,216,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(x, y, 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
