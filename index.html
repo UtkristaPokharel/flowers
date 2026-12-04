@@ -11,7 +11,7 @@
 
     body {
       margin: 0;
-      background: #05030a;
+      background: #000000;
       color: #ffe4ef;
       font-family: Georgia, serif;
       overflow: hidden;
@@ -26,39 +26,48 @@
 
     .message {
       position: fixed;
-      bottom: 7%;
+      bottom: 6%;
       width: 100%;
       text-align: center;
       padding: 20px;
       opacity: 0;
-      animation: appear 2s 3s forwards;
+      animation: appear 2s 2.4s forwards;
       pointer-events: none;
     }
 
     h1 {
       font-weight: 400;
-      font-size: clamp(27px, 5vw, 48px);
-      margin: 0 0 12px;
-      text-shadow: 0 0 20px #ff397e;
+      font-size: clamp(26px, 4.6vw, 44px);
+      margin: 0 0 10px;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95), 0 0 22px rgba(255, 57, 126, 0.85);
     }
 
     p {
       font-size: 16px;
-      color: #dca6be;
+      color: #f3c4d8;
       margin: 0;
       line-height: 1.6;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
     }
 
     button {
       position: fixed;
       top: 20px;
       right: 20px;
-      background: #170b19;
-      color: #ffc7df;
-      border: 1px solid #633349;
+      z-index: 10;
+      background: rgba(18, 8, 22, 0.78);
+      color: #ffd0e4;
+      border: 1px solid rgba(255, 160, 205, 0.35);
       border-radius: 30px;
       padding: 9px 16px;
       cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    button:hover {
+      background: rgba(42, 16, 48, 0.9);
+      border-color: rgba(255, 190, 220, 0.65);
     }
 
     @keyframes appear {
@@ -88,6 +97,7 @@
     let w, h, dpr;
     let start = performance.now();
     let points = [];
+    let filaments = [];
     let seed = 17;
 
     // Deterministic PRNG so the bouquet layout is reproducible
@@ -97,7 +107,21 @@
     }
 
     function add(x, y, z, c, a, r) {
-      points.push({ x, y, z, c, a, r, delay: rand() * 0.6 });
+      points.push({ x, y, z, c, a, r, delay: rand() * 0.45 });
+    }
+
+    function addFilament(x, y, dx, dy, z, a, len) {
+      filaments.push({
+        x,
+        y,
+        dx,
+        dy,
+        z,
+        a,
+        len,
+        delay: 0.12 + rand() * 0.5,
+        phase: rand() * Math.PI * 2
+      });
     }
 
     function mix(a, b, t) {
@@ -112,31 +136,38 @@
       const ca = Math.cos(angle);
       const sa = Math.sin(angle);
 
-      for (let i = 0; i < 6200; i++) {
+      // Dense velvety petal body
+      for (let i = 0; i < 15000; i++) {
         const t = rand();
         const u = rand() * 2 - 1;
-        const wid = Math.pow(Math.sin(Math.PI * t), 0.82) * (0.29 + 0.11 * t);
-        const along = t * 1.03;
+        const wid = Math.pow(Math.sin(Math.PI * t), 0.78) * (0.32 + 0.12 * t);
+        const along = t * 1.05;
         const side = u * wid;
         const curl = 0.22 * Math.pow(t, 3) + 0.11 * u * u * Math.sin(Math.PI * t);
 
         const x = (side * ca + along * sa) * s;
         const y = (side * sa - along * ca) * s;
 
-        const edge = Math.pow(Math.abs(u), 12) + Math.pow(t, 18);
-        let c = mix([112, 4, 40], [245, 23, 102], Math.sin(t * Math.PI) * 0.8 + 0.14);
-        c = mix(c, [255, 188, 230], Math.min(1, edge * 0.9));
+        const edge = Math.pow(Math.abs(u), 10) + Math.pow(t, 16);
+        let c = mix([96, 4, 34], [242, 22, 92], Math.sin(t * Math.PI) * 0.85 + 0.15);
 
-        if (t < 0.22) {
-          c = mix(c, [191, 210, 55], (1 - t / 0.22) * 0.85);
-        }
-        if (rand() < 0.035 && t > 0.15 && t < 0.67 && Math.abs(u) < 0.72) {
-          c = [73, 6, 35];
+        // Bright white-pink glowing petal rim
+        c = mix(c, [255, 225, 242], Math.min(1, edge * 1.05));
+
+        // Lime-green throat near the center
+        if (t < 0.26) {
+          c = mix(c, [188, 214, 52], (1 - t / 0.26) * 0.9);
         }
 
-        const vein = Math.abs(Math.sin(u * 19 + t * 4));
-        if (vein < 0.07) {
-          c = mix(c, [255, 120, 175], 0.35);
+        // Characteristic dark crimson lily spots
+        if (rand() < 0.055 && t > 0.14 && t < 0.72 && Math.abs(u) < 0.74) {
+          c = [58, 3, 24];
+        }
+
+        // Subtle midrib and veins
+        const vein = Math.abs(Math.sin(u * 18 + t * 3.5));
+        if (vein < 0.06 && t > 0.18) {
+          c = mix(c, [255, 130, 180], 0.32);
         }
 
         add(
@@ -144,41 +175,70 @@
           cy + y * tilt + curl * s * 0.19,
           curl * s,
           rgb(c),
-          0.3 + rand() * 0.65,
-          0.5 + rand() * 0.75
+          0.42 + rand() * 0.55,
+          0.85 + rand() * 1.05
+        );
+      }
+
+      // Silky white/lavender glowing filaments radiating from petal edges
+      for (let i = 0; i < 420; i++) {
+        const t = 0.18 + rand() * 0.82;
+        const sideSign = rand() < 0.5 ? -1 : 1;
+        const u = sideSign * (0.94 + rand() * 0.08);
+        const wid = Math.pow(Math.sin(Math.PI * t), 0.78) * (0.32 + 0.12 * t);
+        const along = t * 1.05;
+        const side = u * wid;
+        const curl = 0.22 * Math.pow(t, 3) + 0.11 * u * u * Math.sin(Math.PI * t);
+
+        const lx = (side * ca + along * sa) * s;
+        const ly = ((side * sa - along * ca) * s) * tilt + curl * s * 0.19;
+
+        // Outward normal direction biased slightly horizontal like light wisps
+        const nx = sideSign * ca + sa * 0.35 + (rand() - 0.5) * 0.6;
+        const ny = (sideSign * sa - ca * 0.35) * tilt + (rand() - 0.5) * 0.45;
+        const mag = Math.hypot(nx, ny) || 1;
+
+        addFilament(
+          cx + lx,
+          cy + ly,
+          nx / mag,
+          ny / mag,
+          curl * s + 4,
+          0.12 + rand() * 0.32,
+          (8 + rand() * 28) * (s / 130)
         );
       }
     }
 
     function stem(x1, y1, x2, y2, s) {
-      for (let i = 0; i < 2600; i++) {
+      for (let i = 0; i < 3200; i++) {
         const t = rand();
         const v = (rand() - 0.5) * s;
         add(
-          x1 + (x2 - x1) * t + Math.sin(t * Math.PI) * 20 + v,
+          x1 + (x2 - x1) * t + Math.sin(t * Math.PI) * 18 + v,
           y1 + (y2 - y1) * t,
-          0,
-          rgb(mix([8, 37, 29], [75, 143, 61], rand())),
-          0.5 + rand() * 0.4,
-          0.8
+          -20,
+          rgb(mix([6, 32, 22], [72, 145, 58], rand())),
+          0.55 + rand() * 0.4,
+          1.0
         );
       }
     }
 
     function leaf(x, y, len, ang) {
-      for (let i = 0; i < 3500; i++) {
+      for (let i = 0; i < 4200; i++) {
         const t = rand();
         const u = rand() * 2 - 1;
-        const side = u * Math.sin(t * Math.PI) * len * 0.17;
-        const c = mix([12, 48, 31], [101, 152, 55], (1 - Math.abs(u)) * 0.7 + rand() * 0.25);
+        const side = u * Math.sin(t * Math.PI) * len * 0.18;
+        const c = mix([10, 44, 26], [96, 152, 52], (1 - Math.abs(u)) * 0.72 + rand() * 0.24);
 
         add(
           x + Math.sin(ang) * t * len + Math.cos(ang) * side,
           y - Math.cos(ang) * t * len + Math.sin(ang) * side,
-          0,
+          -15,
           rgb(c),
-          0.5,
-          0.75
+          0.55,
+          0.95
         );
       }
     }
@@ -191,31 +251,31 @@
       // Stamens and anthers
       for (let j = 0; j < 6; j++) {
         const a = rot + (j * Math.PI) / 3 + 0.25;
-        const ex = x + Math.sin(a) * s * 0.43;
-        const ey = y - Math.cos(a) * s * 0.43 * tilt;
+        const ex = x + Math.sin(a) * s * 0.44;
+        const ey = y - Math.cos(a) * s * 0.44 * tilt;
 
-        for (let i = 0; i < 350; i++) {
+        for (let i = 0; i < 420; i++) {
           const t = rand();
           add(
-            x + (ex - x) * t + (rand() - 0.5) * 2,
-            y + (ey - y) * t + (rand() - 0.5) * 2,
-            30,
-            '198,223,79',
-            0.85,
-            0.8
+            x + (ex - x) * t + (rand() - 0.5) * 2.2,
+            y + (ey - y) * t + (rand() - 0.5) * 2.2,
+            32,
+            '198,225,78',
+            0.9,
+            0.95
           );
         }
 
-        for (let i = 0; i < 220; i++) {
+        for (let i = 0; i < 280; i++) {
           const t = rand() * 2 * Math.PI;
           const r = Math.sqrt(rand());
           add(
-            ex + Math.cos(t) * r * 5,
-            ey + Math.sin(t) * r * 9,
-            32,
-            '238,166,52',
-            0.9,
-            0.85
+            ex + Math.cos(t) * r * 5.5,
+            ey + Math.sin(t) * r * 9.5,
+            35,
+            '242,168,48',
+            0.95,
+            1.0
           );
         }
       }
@@ -223,20 +283,23 @@
 
     function build() {
       points = [];
+      filaments = [];
       seed = 17;
 
-      stem(0, 252, -112, -135, 8);
-      stem(0, 252, 103, -68, 8);
-      stem(0, 252, -55, 98, 9);
+      // Stems and foliage
+      stem(0, 275, -108, -115, 9);
+      stem(0, 275, 102, -52, 9);
+      stem(0, 275, -48, 108, 10);
 
-      leaf(-7, 190, 168, -0.65);
-      leaf(12, 207, 190, 0.7);
-      leaf(25, 93, 150, 0.72);
-      leaf(80, -86, 130, 0.23);
+      leaf(-12, 200, 175, -0.68);
+      leaf(14, 212, 195, 0.68);
+      leaf(28, 95, 155, 0.74);
+      leaf(82, -78, 138, 0.26);
 
-      lily(-112, -135, 127, -0.33, 0.88);
-      lily(103, -68, 137, 0.36, 1);
-      lily(-55, 98, 116, 0.5, 0.72);
+      // Three lush, overlapping lilies
+      lily(-108, -115, 146, -0.32, 0.88);
+      lily(102, -52, 158, 0.35, 0.98);
+      lily(-48, 108, 134, 0.48, 0.74);
 
       // Depth-sort back to front
       points.sort((a, b) => a.z - b.z);
@@ -266,41 +329,68 @@
     function draw(now) {
       const t = (now - start) / 1000;
 
-      ctx.fillStyle = '#05030a';
+      ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, w, h);
 
-      const scale = Math.min(w / 535, h / 760) * 0.94;
+      const scale = Math.min(w / 460, h / 650) * 1.02;
       const cx = w / 2;
-      const cy = h * 0.41;
-      const bloom = Math.min(1, Math.max(0, (t - 0.15) / 2.6));
+      const cy = h * 0.45;
+      const bloom = Math.min(1, Math.max(0, (t - 0.1) / 1.9));
       const ease = 1 - Math.pow(1 - bloom, 3);
-      const sway = Math.sin(t * 0.7) * 0.018;
+      const sway = Math.sin(t * 0.7) * 0.016;
+      const introProgress = Math.min(1, t / 1.35);
+      const glitchStrength = Math.pow(1 - introProgress, 2);
 
+      // Render flower body points
       for (const p of points) {
-        const visibility = Math.min(1, Math.max(0, (bloom - p.delay) * 4));
+        const visibility = Math.min(1, Math.max(0, (bloom - p.delay) * 3.5));
         if (!visibility) continue;
 
-        const x = p.x * ease;
-        const y = p.y * ease;
-        const glitch = t < 1.4
-          ? Math.sin(y * 0.4 + t * 18) * Math.max(0, 1 - t / 1.4) * 65
+        const x = p.x * (0.86 + 0.14 * ease);
+        const y = p.y * (0.86 + 0.14 * ease);
+        const glitch = glitchStrength > 0.001
+          ? (Math.sin(y * 0.35 + t * 22) * 95 + (1 - introProgress) * 260) * glitchStrength
           : 0;
 
         const px = cx + (x + y * sway + glitch) * scale;
         const py = cy + (y - x * sway) * scale;
 
         ctx.fillStyle = `rgba(${p.c},${p.a * visibility})`;
-        const r = Math.max(0.45, p.r * scale);
-        ctx.fillRect(px, py, r * 1.6, r);
+        const r = Math.max(0.65, p.r * scale);
+        ctx.fillRect(px, py, r * 1.45, r);
       }
 
-      // Floating ambient sparkles
-      for (let i = 0; i < 48; i++) {
-        const x = cx + Math.sin(i * 87.4 + t * 0.16) * w * 0.45;
-        const y = cy + Math.cos(i * 49.3 + t * 0.12) * h * 0.36;
-        const alpha = (0.12 + 0.2 * Math.sin(i + t) ** 2) * ease;
+      // Render silky white/lavender aura filaments around petal rims
+      ctx.lineWidth = Math.max(0.6, 0.85 * scale);
+      for (const f of filaments) {
+        const visibility = Math.min(1, Math.max(0, (bloom - f.delay) * 3.2));
+        if (!visibility) continue;
 
-        ctx.fillStyle = `rgba(255,156,216,${alpha})`;
+        const x = f.x * (0.86 + 0.14 * ease);
+        const y = f.y * (0.86 + 0.14 * ease);
+        const glitch = glitchStrength > 0.001
+          ? (Math.sin(y * 0.35 + t * 22) * 95 + (1 - introProgress) * 260) * glitchStrength
+          : 0;
+
+        const sx = cx + (x + y * sway + glitch) * scale;
+        const sy = cy + (y - x * sway) * scale;
+        const shimmer = 0.78 + 0.22 * Math.sin(t * 2.1 + f.phase);
+        const len = f.len * scale * shimmer * ease;
+
+        ctx.strokeStyle = `rgba(245,235,255,${f.a * visibility * shimmer})`;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + f.dx * len, sy + f.dy * len);
+        ctx.stroke();
+      }
+
+      // Subtle floating ambient sparkles
+      for (let i = 0; i < 42; i++) {
+        const x = cx + Math.sin(i * 87.4 + t * 0.16) * w * 0.45;
+        const y = cy + Math.cos(i * 49.3 + t * 0.12) * h * 0.38;
+        const alpha = (0.1 + 0.22 * Math.sin(i + t) ** 2) * ease;
+
+        ctx.fillStyle = `rgba(255,210,240,${alpha})`;
         ctx.beginPath();
         ctx.arc(x, y, 1, 0, Math.PI * 2);
         ctx.fill();
