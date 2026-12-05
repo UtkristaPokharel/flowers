@@ -97,8 +97,9 @@
     let w, h, dpr;
     let start = performance.now();
     let points = [];
-    let filaments = [];
-    let seed = 17;
+    let fuzz = [];
+    let threads = [];
+    let seed = 41;
 
     // Deterministic PRNG so the bouquet layout is reproducible
     function rand() {
@@ -107,11 +108,11 @@
     }
 
     function add(x, y, z, c, a, r) {
-      points.push({ x, y, z, c, a, r, delay: rand() * 0.45 });
+      points.push({ x, y, z, c, a, r, delay: rand() * 0.4 });
     }
 
-    function addFilament(x, y, dx, dy, z, a, len) {
-      filaments.push({
+    function addFuzz(x, y, dx, dy, z, a, len) {
+      fuzz.push({
         x,
         y,
         dx,
@@ -119,7 +120,20 @@
         z,
         a,
         len,
-        delay: 0.12 + rand() * 0.5,
+        delay: 0.08 + rand() * 0.45,
+        phase: rand() * Math.PI * 2
+      });
+    }
+
+    function addThread(x, y, len, angle, a) {
+      threads.push({
+        x,
+        y,
+        len,
+        dx: Math.cos(angle),
+        dy: Math.sin(angle),
+        a,
+        delay: 0.1 + rand() * 0.5,
         phase: rand() * Math.PI * 2
       });
     }
@@ -132,80 +146,125 @@
       return c.join(',');
     }
 
-    function petal(cx, cy, s, angle, tilt) {
-      const ca = Math.cos(angle);
-      const sa = Math.sin(angle);
+    // Maps (t, u) on a rose petal to a 3D cupped/spiraling point around (cx, cy)
+    function rosePetal3D(cx, cy, s, theta0, tilt, leanX, leanY, layerT, petalIdx, t, u) {
+      const span = 1.32 - layerT * 0.34;
+      const widthEnvelope = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.58)), 0.42);
+      const theta = theta0 + u * span * 0.52 * widthEnvelope;
 
-      // Dense velvety petal body
-      for (let i = 0; i < 15000; i++) {
-        const t = rand();
+      // Heart-like gentle dip at the top center + organic edge wave on outer petals
+      const lipWave = Math.sin(u * 3.8 + petalIdx * 1.7) * 0.035 * layerT * t;
+      const baseR = s * (0.07 + 0.62 * Math.pow(layerT, 0.85));
+      const flare = s * (0.12 + 0.28 * layerT) * Math.pow(t, 1.45);
+      const lipCurl = s * (0.04 + 0.14 * layerT) * Math.pow(Math.max(0, t - 0.72) / 0.28, 2);
+      const radius = baseR * (0.68 + 0.32 * t) + flare + lipCurl + s * lipWave;
+
+      // Height of the cupped petal above the stem base
+      const cupHeight = s * (0.36 + 0.18 * (1 - layerT)) * Math.pow(t, 0.88) - lipCurl * 0.55;
+
+      const x3 = Math.cos(theta) * radius;
+      const y3 = Math.sin(theta) * radius;
+      const z3 = cupHeight;
+
+      // Project 3D rose with a natural 3/4 bouquet lean
+      const px = cx + x3 + z3 * leanX;
+      const py = cy + y3 * tilt - z3 * (0.58 - leanY);
+      const depth = y3 * 0.75 + z3 * 0.65;
+
+      return { x: px, y: py, z: depth, theta };
+    }
+
+    function rosePetal(cx, cy, s, theta0, tilt, leanX, leanY, layerT, petalIdx, count) {
+      for (let i = 0; i < count; i++) {
+        // Concentrate slightly more points near the upper visible lip
+        const t = Math.pow(rand(), 0.72);
         const u = rand() * 2 - 1;
-        const wid = Math.pow(Math.sin(Math.PI * t), 0.78) * (0.32 + 0.12 * t);
-        const along = t * 1.05;
-        const side = u * wid;
-        const curl = 0.22 * Math.pow(t, 3) + 0.11 * u * u * Math.sin(Math.PI * t);
+        const p = rosePetal3D(cx, cy, s, theta0, tilt, leanX, leanY, layerT, petalIdx, t, u);
 
-        const x = (side * ca + along * sa) * s;
-        const y = (side * sa - along * ca) * s;
+        // Directional top-left lighting for realistic 3D velvet shading
+        const light = 0.68 + 0.32 * (-Math.cos(p.theta) * 0.65 - Math.sin(p.theta) * 0.55);
 
-        const edge = Math.pow(Math.abs(u), 10) + Math.pow(t, 16);
-        let c = mix([96, 4, 34], [242, 22, 92], Math.sin(t * Math.PI) * 0.85 + 0.15);
+        // Deepest shadow at the petal base -> rich crimson -> bright rose highlight on curled lip
+        const baseToMid = Math.min(1, t * 1.15);
+        let c = mix([26, 1, 8], [168, 10, 38], Math.pow(baseToMid, 1.35));
+        c = mix(c, [228, 32, 76], Math.pow(t, 2.4) * (0.45 + 0.45 * layerT) * light);
 
-        // Bright white-pink glowing petal rim
-        c = mix(c, [255, 225, 242], Math.min(1, edge * 1.05));
+        // Soft velvet curvature across petal width
+        const fold = 0.82 + 0.18 * Math.cos(u * Math.PI * 0.5);
+        c = c.map((v) => Math.min(255, Math.round(v * (0.72 + 0.35 * light) * fold)));
 
-        // Lime-green throat near the center
-        if (t < 0.26) {
-          c = mix(c, [188, 214, 52], (1 - t / 0.26) * 0.9);
+        // Subtle luminous edge along the curled top lip so overlapping petals separate crisply
+        const lipGlow = Math.pow(t, 11) * (0.45 + 0.55 * light);
+        c = mix(c, [255, 195, 218], Math.min(1, lipGlow));
+
+        // Faint organic petal veins
+        const vein = Math.abs(Math.sin(u * 13 + t * 2.2));
+        if (vein < 0.045 && t > 0.3) {
+          c = mix(c, [75, 3, 20], 0.22);
         }
 
-        // Characteristic dark crimson lily spots
-        if (rand() < 0.055 && t > 0.14 && t < 0.72 && Math.abs(u) < 0.74) {
-          c = [58, 3, 24];
-        }
+        add(p.x, p.y, p.z, rgb(c), 0.55 + rand() * 0.42, 0.85 + rand() * 0.9);
+      }
 
-        // Subtle midrib and veins
-        const vein = Math.abs(Math.sin(u * 18 + t * 3.5));
-        if (vein < 0.06 && t > 0.18) {
-          c = mix(c, [255, 130, 180], 0.32);
-        }
+      // Delicate frosty rim fuzz along the top curled lip
+      const fuzzCount = Math.round(45 + layerT * 95);
+      for (let i = 0; i < fuzzCount; i++) {
+        const t = 0.84 + rand() * 0.16;
+        const u = (rand() * 2 - 1) * 0.92;
+        const p = rosePetal3D(cx, cy, s, theta0, tilt, leanX, leanY, layerT, petalIdx, t, u);
 
-        add(
-          cx + x,
-          cy + y * tilt + curl * s * 0.19,
-          curl * s,
-          rgb(c),
-          0.42 + rand() * 0.55,
-          0.85 + rand() * 1.05
+        const nx = Math.cos(p.theta) + (rand() - 0.5) * 0.5;
+        const ny = Math.sin(p.theta) * tilt - 0.45 + (rand() - 0.5) * 0.4;
+        const mag = Math.hypot(nx, ny) || 1;
+
+        addFuzz(
+          p.x,
+          p.y,
+          nx / mag,
+          ny / mag,
+          p.z + 2,
+          0.12 + rand() * 0.24,
+          (3 + rand() * 7) * (s / 135)
         );
       }
 
-      // Silky white/lavender glowing filaments radiating from petal edges
-      for (let i = 0; i < 420; i++) {
-        const t = 0.18 + rand() * 0.82;
-        const sideSign = rand() < 0.5 ? -1 : 1;
-        const u = sideSign * (0.94 + rand() * 0.08);
-        const wid = Math.pow(Math.sin(Math.PI * t), 0.78) * (0.32 + 0.12 * t);
-        const along = t * 1.05;
-        const side = u * wid;
-        const curl = 0.22 * Math.pow(t, 3) + 0.11 * u * u * Math.sin(Math.PI * t);
+      // Whisper-thin silky light threads from outer guard petals
+      if (layerT > 0.6) {
+        for (let i = 0; i < 12; i++) {
+          const t = 0.72 + rand() * 0.26;
+          const u = (rand() * 2 - 1) * 0.85;
+          const p = rosePetal3D(cx, cy, s, theta0, tilt, leanX, leanY, layerT, petalIdx, t, u);
+          const dir = rand() < 0.5 ? 1 : -1;
+          const tiltAng = -0.14 + (rand() - 0.5) * 0.14 + (dir < 0 ? Math.PI : 0);
 
-        const lx = (side * ca + along * sa) * s;
-        const ly = ((side * sa - along * ca) * s) * tilt + curl * s * 0.19;
+          addThread(p.x, p.y, (42 + rand() * 110) * (s / 135), tiltAng, 0.035 + rand() * 0.09);
+        }
+      }
+    }
 
-        // Outward normal direction biased slightly horizontal like light wisps
-        const nx = sideSign * ca + sa * 0.35 + (rand() - 0.5) * 0.6;
-        const ny = (sideSign * sa - ca * 0.35) * tilt + (rand() - 0.5) * 0.45;
-        const mag = Math.hypot(nx, ny) || 1;
+    function rose(cx, cy, s, rot, tilt, leanX, leanY) {
+      const goldenAngle = 2.39996323;
+      const totalPetals = 28;
 
-        addFilament(
-          cx + lx,
-          cy + ly,
-          nx / mag,
-          ny / mag,
-          curl * s + 4,
-          0.12 + rand() * 0.32,
-          (8 + rand() * 28) * (s / 130)
+      for (let i = 0; i < totalPetals; i++) {
+        const layerT = i / (totalPetals - 1);
+        const theta0 = rot + i * goldenAngle;
+        const count = Math.round(2400 + layerT * 3600);
+        rosePetal(cx, cy, s, theta0, tilt, leanX, leanY, layerT, i, count);
+      }
+
+      // Deep velvety spiral bud core
+      for (let i = 0; i < 1600; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = Math.sqrt(rand()) * s * 0.085;
+        const c = mix([22, 1, 6], [96, 4, 24], rand());
+        add(
+          cx + Math.cos(a) * r + s * 0.36 * leanX,
+          cy + Math.sin(a) * r * tilt - s * 0.36 * (0.58 - leanY),
+          s * 0.38,
+          rgb(c),
+          0.85,
+          0.9
         );
       }
     }
@@ -215,67 +274,119 @@
         const t = rand();
         const v = (rand() - 0.5) * s;
         add(
-          x1 + (x2 - x1) * t + Math.sin(t * Math.PI) * 18 + v,
+          x1 + (x2 - x1) * t + Math.sin(t * Math.PI) * 14 + v,
           y1 + (y2 - y1) * t,
-          -20,
-          rgb(mix([6, 32, 22], [72, 145, 58], rand())),
-          0.55 + rand() * 0.4,
+          -120,
+          rgb(mix([8, 34, 18], [62, 128, 46], rand())),
+          0.6 + rand() * 0.35,
           1.0
         );
       }
+
+      // Rose thorns along the stem
+      for (let k = 0; k < 4; k++) {
+        const t = 0.25 + k * 0.18;
+        const side = k % 2 === 0 ? 1 : -1;
+        const bx = x1 + (x2 - x1) * t + Math.sin(t * Math.PI) * 14;
+        const by = y1 + (y2 - y1) * t;
+        for (let i = 0; i < 120; i++) {
+          const u = rand();
+          add(
+            bx + side * u * 9,
+            by - u * 4 + (rand() - 0.5) * (1 - u) * 4,
+            -115,
+            '88,42,46',
+            0.8,
+            0.85
+          );
+        }
+      }
     }
 
-    function leaf(x, y, len, ang) {
+    function roseLeaf(x, y, len, ang) {
+      const sa = Math.sin(ang);
+      const ca = Math.cos(ang);
+
       for (let i = 0; i < 4200; i++) {
         const t = rand();
         const u = rand() * 2 - 1;
-        const side = u * Math.sin(t * Math.PI) * len * 0.18;
-        const c = mix([10, 44, 26], [96, 152, 52], (1 - Math.abs(u)) * 0.72 + rand() * 0.24);
+        const serration = 1 + 0.08 * Math.sin(t * 28);
+        const side = u * Math.pow(Math.sin(Math.PI * t), 0.8) * len * 0.26 * serration;
+        let c = mix([8, 40, 20], [82, 142, 46], (1 - Math.abs(u)) * 0.72 + rand() * 0.24);
+        if (Math.abs(u) > 0.9) c = mix(c, [145, 70, 82], 0.35);
 
         add(
-          x + Math.sin(ang) * t * len + Math.cos(ang) * side,
-          y - Math.cos(ang) * t * len + Math.sin(ang) * side,
-          -15,
+          x + sa * t * len + ca * side,
+          y - ca * t * len + sa * side,
+          -110,
           rgb(c),
-          0.55,
+          0.6,
           0.95
         );
       }
     }
 
-    function lily(x, y, s, rot, tilt) {
-      for (let i = 0; i < 6; i++) {
-        petal(x, y, s, rot + (i * Math.PI) / 3, tilt);
+    function roseBud(x, y, len, ang, opening) {
+      const sa = Math.sin(ang);
+      const ca = Math.cos(ang);
+
+      // Swollen green calyx base (receptacle)
+      for (let i = 0; i < 1100; i++) {
+        const t = rand() * 0.24;
+        const u = rand() * 2 - 1;
+        const wid = Math.sin((t / 0.24) * Math.PI) * len * 0.16;
+        const side = u * wid;
+        const c = mix([16, 52, 24], [78, 136, 46], (1 - Math.abs(u)) * 0.7 + rand() * 0.25);
+        add(x + sa * t * len + ca * side, y - ca * t * len + sa * side, -84, rgb(c), 0.78, 0.95);
       }
 
-      // Stamens and anthers
-      for (let j = 0; j < 6; j++) {
-        const a = rot + (j * Math.PI) / 3 + 0.25;
-        const ex = x + Math.sin(a) * s * 0.44;
-        const ey = y - Math.cos(a) * s * 0.44 * tilt;
+      // Smoothly shaded, overlapping coiled crimson bud petals (no hard cap)
+      const layers = opening ? 4 : 3;
+      for (let l = 0; l < layers; l++) {
+        const offset = (l - (layers - 1) / 2) * (opening ? 0.14 : 0.08);
+        for (let i = 0; i < 1500; i++) {
+          const t = 0.16 + rand() * 0.84;
+          const u = rand() * 2 - 1;
+          const nt = (t - 0.16) / 0.84;
+          const wid = Math.pow(Math.sin(Math.PI * Math.pow(nt, 0.78)), 0.68) * len * (opening ? 0.25 : 0.19);
+          const side = (u + offset * nt) * wid;
 
-        for (let i = 0; i < 420; i++) {
-          const t = rand();
+          const shade = Math.min(1, nt * 0.82 + (1 - Math.abs(u)) * 0.18);
+          let c = mix([36, 2, 10], [192, 14, 46], shade);
+          c = mix(c, [240, 62, 102], Math.pow(nt, 2.5) * 0.55);
+          c = mix(c, [255, 205, 224], Math.pow(nt, 8) * 0.45);
+
           add(
-            x + (ex - x) * t + (rand() - 0.5) * 2.2,
-            y + (ey - y) * t + (rand() - 0.5) * 2.2,
-            32,
-            '198,225,78',
-            0.9,
+            x + sa * t * len + ca * side,
+            y - ca * t * len + sa * side,
+            -90 + l * 2,
+            rgb(c),
+            0.72,
             0.95
           );
         }
+      }
 
-        for (let i = 0; i < 280; i++) {
-          const t = rand() * 2 * Math.PI;
-          const r = Math.sqrt(rand());
+      // Slender, pointed green sepals wrapping around the bud
+      const sepalAngles = [-0.28, 0.28, -0.1, 0.1];
+      for (let sIdx = 0; sIdx < sepalAngles.length; sIdx++) {
+        const sAng = sepalAngles[sIdx];
+        const sLen = len * (sIdx < 2 ? 0.68 : 0.58);
+        for (let i = 0; i < 550; i++) {
+          const t = rand();
+          const u = rand() * 2 - 1;
+          const wid = (1 - t) * Math.sin(Math.PI * Math.pow(t, 0.6)) * len * 0.09;
+          const curve = Math.sin(t * Math.PI * 0.85) * sAng * len * 0.65 + u * wid;
+          const dist = 0.18 * len + t * sLen;
+          const c = mix([18, 58, 26], [98, 156, 54], (1 - Math.abs(u)) * 0.65 + t * 0.25);
+
           add(
-            ex + Math.cos(t) * r * 5.5,
-            ey + Math.sin(t) * r * 9.5,
-            35,
-            '242,168,48',
-            0.95,
-            1.0
+            x + sa * dist + ca * curve,
+            y - ca * dist + sa * curve,
+            -82 + (sIdx % 2),
+            rgb(c),
+            0.78,
+            0.9
           );
         }
       }
@@ -283,23 +394,29 @@
 
     function build() {
       points = [];
-      filaments = [];
-      seed = 17;
+      fuzz = [];
+      threads = [];
+      seed = 41;
 
-      // Stems and foliage
-      stem(0, 275, -108, -115, 9);
-      stem(0, 275, 102, -52, 9);
-      stem(0, 275, -48, 108, 10);
+      // Stems, serrated rose leaves, and buds
+      stem(12, 295, -96, -85, 10);
+      stem(12, 295, 104, -22, 10);
+      stem(12, 295, -42, 122, 10);
+      stem(24, 65, 52, -182, 7);
+      stem(28, 145, 128, 76, 7);
 
-      leaf(-12, 200, 175, -0.68);
-      leaf(14, 212, 195, 0.68);
-      leaf(28, 95, 155, 0.74);
-      leaf(82, -78, 138, 0.26);
+      roseLeaf(-14, 215, 165, -0.62);
+      roseLeaf(18, 222, 178, 0.64);
+      roseLeaf(36, 98, 148, 0.75);
+      roseLeaf(-48, -8, 128, -0.52);
 
-      // Three lush, overlapping lilies
-      lily(-108, -115, 146, -0.32, 0.88);
-      lily(102, -52, 158, 0.35, 0.98);
-      lily(-48, 108, 134, 0.48, 0.74);
+      roseBud(52, -182, 82, 0.16, false);
+      roseBud(128, 76, 86, 2.86, true);
+
+      // Three lush 3D roses with natural 3/4 lean angles
+      rose(-96, -85, 124, 0.35, 0.68, -0.18, 0.04);
+      rose(104, -22, 134, 1.45, 0.72, 0.16, 0.02);
+      rose(-42, 122, 118, 2.35, 0.65, -0.1, 0.08);
 
       // Depth-sort back to front
       points.sort((a, b) => a.z - b.z);
@@ -332,16 +449,36 @@
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, w, h);
 
-      const scale = Math.min(w / 460, h / 650) * 1.02;
+      const scale = Math.min(w / 430, h / 620) * 1.04;
       const cx = w / 2;
-      const cy = h * 0.45;
-      const bloom = Math.min(1, Math.max(0, (t - 0.1) / 1.9));
+      const cy = h * 0.46;
+      const bloom = Math.min(1, Math.max(0, (t - 0.1) / 1.8));
       const ease = 1 - Math.pow(1 - bloom, 3);
-      const sway = Math.sin(t * 0.7) * 0.016;
-      const introProgress = Math.min(1, t / 1.35);
+      const sway = Math.sin(t * 0.7) * 0.015;
+      const introProgress = Math.min(1, t / 1.3);
       const glitchStrength = Math.pow(1 - introProgress, 2);
 
-      // Render flower body points
+      // Long silky horizontal/angled background light threads
+      ctx.lineWidth = Math.max(0.45, 0.65 * scale);
+      for (const th of threads) {
+        const visibility = Math.min(1, Math.max(0, (bloom - th.delay) * 2.8));
+        if (!visibility) continue;
+
+        const x = th.x * (0.86 + 0.14 * ease);
+        const y = th.y * (0.86 + 0.14 * ease);
+        const sx = cx + (x + y * sway) * scale;
+        const sy = cy + (y - x * sway) * scale;
+        const shimmer = 0.72 + 0.28 * Math.sin(t * 1.6 + th.phase);
+        const len = th.len * scale * ease;
+
+        ctx.strokeStyle = `rgba(240,232,255,${th.a * visibility * shimmer})`;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + th.dx * len, sy + th.dy * len);
+        ctx.stroke();
+      }
+
+      // Rose petals, stems, leaves, and buds
       for (const p of points) {
         const visibility = Math.min(1, Math.max(0, (bloom - p.delay) * 3.5));
         if (!visibility) continue;
@@ -360,9 +497,9 @@
         ctx.fillRect(px, py, r * 1.45, r);
       }
 
-      // Render silky white/lavender aura filaments around petal rims
-      ctx.lineWidth = Math.max(0.6, 0.85 * scale);
-      for (const f of filaments) {
+      // Frosty rim fuzz around rose petals
+      ctx.lineWidth = Math.max(0.55, 0.75 * scale);
+      for (const f of fuzz) {
         const visibility = Math.min(1, Math.max(0, (bloom - f.delay) * 3.2));
         if (!visibility) continue;
 
@@ -374,26 +511,14 @@
 
         const sx = cx + (x + y * sway + glitch) * scale;
         const sy = cy + (y - x * sway) * scale;
-        const shimmer = 0.78 + 0.22 * Math.sin(t * 2.1 + f.phase);
+        const shimmer = 0.78 + 0.22 * Math.sin(t * 2.2 + f.phase);
         const len = f.len * scale * shimmer * ease;
 
-        ctx.strokeStyle = `rgba(245,235,255,${f.a * visibility * shimmer})`;
+        ctx.strokeStyle = `rgba(250,240,255,${f.a * visibility * shimmer})`;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.lineTo(sx + f.dx * len, sy + f.dy * len);
         ctx.stroke();
-      }
-
-      // Subtle floating ambient sparkles
-      for (let i = 0; i < 42; i++) {
-        const x = cx + Math.sin(i * 87.4 + t * 0.16) * w * 0.45;
-        const y = cy + Math.cos(i * 49.3 + t * 0.12) * h * 0.38;
-        const alpha = (0.1 + 0.22 * Math.sin(i + t) ** 2) * ease;
-
-        ctx.fillStyle = `rgba(255,210,240,${alpha})`;
-        ctx.beginPath();
-        ctx.arc(x, y, 1, 0, Math.PI * 2);
-        ctx.fill();
       }
 
       requestAnimationFrame(draw);
