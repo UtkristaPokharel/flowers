@@ -1098,57 +1098,172 @@
 		}
 
 		// ============================================================================
-		// 9. MIXED BOUQUET: ALL 6 SPECIES TOGETHER IN ONE HARMONIOUS ARRANGEMENT
+		// 9. MIXED BOUQUET: ALL 6 SPECIES TOGETHER + FLORIST WRAPPING & RIBBON BOW
 		// ============================================================================
-		function buildBouquetScene() {
-			const root = [0.02, -2.62, -0.22];
+		function addBouquetWrap(waistY = -1.48, centerX = 0.02, centerZ = -0.12) {
+			const waistR = 0.23;
 
-			const lilyPos = [-0.06, 0.16, 0.44];
-			const lilyAx = [-0.05, 0.22, 0.97];
-			addStem(lilyPos, [-0.04, -1.15, 0.18], root, 0.030, 3200);
-			addLily(lilyPos, lilyAx, 1.02, { n: 8500 });
+			// 1. Pleated inner tissue paper collar rising behind & around the flowers
+			for (let i = 0; i < 16000; i++) {
+				const u = rand(); // 0 = waist, 1 = upper paper rim
+				const th = rnd(0, TAU);
+				const backFactor = 0.5 - 0.5 * Math.sin(th); // taller in back (-z), lower V-dip in front (+z)
+				const pleat = 0.06 * Math.sin(th * 9.0 + u * 2.5) * u;
+				const r = waistR * (0.95 - 0.12 * u) + (0.98 * Math.pow(u, 0.85) + pleat) * (0.85 + 0.30 * backFactor);
+				const hSpan = 1.05 + 1.45 * backFactor;
+				const y = waistY + u * hSpan;
+				const x = centerX + Math.cos(th) * r;
+				const z = centerZ + Math.sin(th) * r * 0.72 - 0.10 * backFactor;
 
-			const sunPos = [0.06, 1.02, 0.06];
-			const sunAx = [0.04, 0.34, 0.94];
-			addStem(sunPos, [0.05, -0.75, -0.05], root, 0.034, 3400);
-			addSunflower(sunPos, sunAx, 0.88, { rays: 26 });
+				const nx = Math.cos(th);
+				const nz = Math.sin(th);
+				const diff = Math.max(0, nx * LIGHT[0] + 0.35 * LIGHT[1] + nz * LIGHT[2]);
+				let c = mix3([0.84, 0.72, 0.74], [0.99, 0.94, 0.95], 0.35 + 0.65 * diff);
+				c = mix3(c, [0.98, 0.84, 0.88], 0.35 * (1.0 - backFactor));
+				if (u > 0.94) c = mix3(c, [1.0, 0.98, 0.98], 0.65);
 
-			const spidPos = [-0.74, 0.64, 0.14];
-			const spidAx = [-0.44, 0.66, 0.61];
-			addStem(spidPos, [-0.42, -0.95, -0.04], root, 0.024, 3000);
-			addSpiderUmbel(spidPos, spidAx, { count: 6, L: 0.56, pedicel: 0.15, forward: 0.22, ptsPerTepal: 1450 });
-
-			const hydPos = [0.74, 0.56, 0.14];
-			const hydAx = [0.44, 0.32, 0.84];
-			addStem(hydPos, [0.44, -0.95, -0.04], root, 0.032, 3200);
-			addHydrangeaHead(hydPos, hydAx, 0.62, 'blue');
-
-			const rose1Pos = [-0.62, -0.54, 0.22];
-			const rose1Ax = [-0.44, -0.10, 0.89];
-			addStem(rose1Pos, [-0.34, -1.55, 0.02], root, 0.028, 3000);
-			addRose(rose1Pos, rose1Ax, 0.82, { petals: 20, variant: 'crimson' });
-
-			const rose2Pos = [0.60, -0.52, 0.20];
-			const rose2Ax = [0.44, -0.10, 0.89];
-			addStem(rose2Pos, [0.34, -1.55, 0.02], root, 0.028, 3000);
-			addRose(rose2Pos, rose2Ax, 0.80, { petals: 20, variant: 'blush' });
-
-			const lavStalks = [
-				{ top: [-0.44, 1.38, -0.12], mid: [-0.26, 0.18, -0.04], base: [-0.28, 0.20, -0.06] },
-				{ top: [0.46, 1.34, -0.10], mid: [0.28, 0.16, -0.02], base: [0.30, 0.18, -0.04] },
-				{ top: [-0.94, 0.12, -0.04], mid: [-0.56, -0.78, -0.08], base: [-0.58, -0.75, -0.10] },
-				{ top: [0.94, 0.08, -0.04], mid: [0.56, -0.80, -0.08], base: [0.58, -0.78, -0.10] }
-			];
-			for (const s of lavStalks) {
-				addStem(s.base, [s.mid[0] * 0.55, (s.base[1] + root[1]) * 0.5, -0.14], root, 0.018, 2200, [0.20, 0.32, 0.22], [0.42, 0.56, 0.42]);
-				addStem(s.top, s.mid, s.base, 0.015, 1100, [0.24, 0.34, 0.28], [0.46, 0.58, 0.48]);
-				addLavenderSpike(s.base, s.top, s.mid, 1.02);
+				const sh = (0.72 + 0.36 * diff) * (0.88 + 0.24 * rand());
+				put(PTS, [x, y, z], c.map((v) => Math.min(1, v * sh)), [0, 0, 0], rand(), 0);
+				if (i % 45 === 0) surfSamples.push([x, y, z]);
 			}
 
-			addLeaf([-0.14, -1.25, -0.22], [-0.55, 0.70, 0.45], 3.0, 0.96, 0.24);
-			addLeaf([0.16, -1.18, -0.20], [0.55, 0.70, 0.45], 0.1, 0.94, 0.24);
-			addLeaf([0.00, -1.68, -0.15], [0.02, 0.80, 0.58], 1.5, 0.88, 0.22);
-			addConnections(5800, [1.0, 0.95, 0.95]);
+			// 2. Outer florist wrapping cone (from bottom handle up through waist to front V-fold)
+			for (let i = 0; i < 20000; i++) {
+				const u = rand(); // 0 = bottom handle, 1 = upper cone rim
+				const th = rnd(0, TAU);
+				const backFactor = 0.5 - 0.5 * Math.sin(th);
+				const y = -2.42 + u * (1.78 + 0.75 * backFactor);
+
+				let r;
+				if (y < waistY) {
+					const t = (y - (-2.42)) / (waistY - (-2.42));
+					r = 0.36 - 0.13 * Math.sin(t * Math.PI * 0.5);
+				} else {
+					const t = (y - waistY) / (1.05 + 0.65 * backFactor);
+					const fold = 0.045 * Math.sin(th * 7.0) * t;
+					r = waistR + 0.96 * Math.pow(t, 0.88) + fold;
+				}
+
+				// Front overlapping paper wrap seam
+				const seam = Math.sin(th) > 0.35 ? 0.03 * Math.cos(th * 2.0) : 0.0;
+				const x = centerX + Math.cos(th) * (r + seam);
+				const z = centerZ + Math.sin(th) * (r + seam) * 0.74;
+
+				const nx = Math.cos(th);
+				const nz = Math.sin(th);
+				const diff = Math.max(0, nx * LIGHT[0] + 0.25 * LIGHT[1] + nz * LIGHT[2]);
+
+				// Warm blush-kraft paper with subtle diagonal fold shading
+				const crease = 0.88 + 0.12 * Math.sin(th * 7.0 + u * 4.0);
+				let c = mix3([0.52, 0.36, 0.38], [0.88, 0.70, 0.68], 0.25 + 0.75 * diff);
+				if (y > waistY && u > 0.92) c = mix3(c, [0.96, 0.86, 0.84], 0.5);
+
+				const sh = (0.58 + 0.52 * diff) * crease * (0.88 + 0.22 * rand());
+				put(PTS, [x, y, z], c.map((v) => Math.min(1, v * sh)), [0, 0, 0], rand(), 0);
+				if (i % 55 === 0) surfSamples.push([x, y, z]);
+			}
+
+			// 3. Satin crimson ribbon band around the waist
+			for (let i = 0; i < 3600; i++) {
+				const th = rnd(0, TAU);
+				const dy = rnd(-0.075, 0.075);
+				const r = waistR + 0.025 + 0.008 * Math.cos(dy * 24.0);
+				const x = centerX + Math.cos(th) * r;
+				const y = waistY + dy;
+				const z = centerZ + Math.sin(th) * r * 0.74;
+
+				const spec = Math.pow(Math.max(0, Math.sin(th) * 0.7 - Math.cos(th) * 0.4), 3);
+				let c = mix3([0.58, 0.04, 0.14], [0.94, 0.16, 0.34], 0.4 + 0.6 * Math.abs(Math.sin(th)));
+				c = mix3(c, [1.0, 0.68, 0.76], spec * 0.75);
+				put(PTS, [x, y, z], c, [0, 0, 0], rand(), 0);
+			}
+
+			// 4. Satin bow knot, two 3D loops & two flowing ribbon tails in front
+			const bowZ = centerZ + waistR * 0.74 + 0.04;
+			for (let i = 0; i < 1200; i++) {
+				const a = rnd(0, TAU);
+				const r = 0.07 * Math.sqrt(rand());
+				const c = mix3([0.65, 0.05, 0.16], [0.98, 0.28, 0.44], rand());
+				put(PTS, [centerX + Math.cos(a) * r, waistY + Math.sin(a) * r * 0.75, bowZ + 0.02 * Math.cos(a)], c, [0, 0, 0], rand(), 0);
+			}
+
+			for (const side of [-1, 1]) {
+				// Bow loop
+				for (let i = 0; i < 2000; i++) {
+					const t = rand() * TAU;
+					const w = rnd(-0.055, 0.055);
+					const lx = side * (0.20 + 0.19 * Math.sin(t * 0.5) * Math.cos(t));
+					const ly = 0.11 * Math.sin(t) + w * 0.65;
+					const lz = 0.05 * Math.sin(t * 0.5) + w * 0.35;
+					const spec = Math.pow(Math.max(0, Math.sin(t)), 2) * 0.55;
+					const c = mix3([0.62, 0.05, 0.16], [0.98, 0.34, 0.50], 0.35 + spec);
+					put(PTS, [centerX + lx, waistY + ly, bowZ + lz], c, [0, 0, 0], rand(), 0);
+				}
+
+				// Flowing ribbon tail
+				for (let i = 0; i < 1600; i++) {
+					const u = rand();
+					const w = rnd(-0.045, 0.045) * (1.0 + 0.35 * u);
+					const tx = side * (0.06 + 0.28 * u + 0.04 * Math.sin(u * 5.0)) + w;
+					const ty = -0.04 - 0.68 * u;
+					const tz = 0.03 * Math.sin(u * 4.0) + 0.02;
+					const c = mix3([0.56, 0.04, 0.14], [0.94, 0.22, 0.38], 0.35 + 0.45 * Math.sin(u * 3.14));
+					put(PTS, [centerX + tx, waistY + ty, bowZ + tz], c, [0, 0, 0], rand(), 0);
+				}
+			}
+		}
+
+		function buildBouquetScene() {
+			const root = [0.02, -2.72, -0.14];
+
+			const lilyPos = [-0.04, 0.22, 0.42];
+			const lilyAx = [-0.04, 0.26, 0.96];
+			addStem(lilyPos, [-0.02, -1.15, 0.14], root, 0.030, 3200);
+			addLily(lilyPos, lilyAx, 0.98, { n: 8500 });
+
+			const sunPos = [0.06, 1.04, 0.04];
+			const sunAx = [0.04, 0.36, 0.93];
+			addStem(sunPos, [0.05, -0.75, -0.06], root, 0.034, 3400);
+			addSunflower(sunPos, sunAx, 0.84, { rays: 26 });
+
+			const spidPos = [-0.70, 0.68, 0.14];
+			const spidAx = [-0.42, 0.66, 0.62];
+			addStem(spidPos, [-0.36, -0.95, -0.04], root, 0.024, 3000);
+			addSpiderUmbel(spidPos, spidAx, { count: 6, L: 0.54, pedicel: 0.15, forward: 0.22, ptsPerTepal: 1450 });
+
+			const hydPos = [0.72, 0.60, 0.14];
+			const hydAx = [0.42, 0.34, 0.84];
+			addStem(hydPos, [0.38, -0.95, -0.04], root, 0.032, 3200);
+			addHydrangeaHead(hydPos, hydAx, 0.60, 'blue');
+
+			const rose1Pos = [-0.54, -0.34, 0.26];
+			const rose1Ax = [-0.40, 0.08, 0.91];
+			addStem(rose1Pos, [-0.28, -1.45, 0.02], root, 0.028, 3000);
+			addRose(rose1Pos, rose1Ax, 0.78, { petals: 20, variant: 'crimson' });
+
+			const rose2Pos = [0.54, -0.32, 0.24];
+			const rose2Ax = [0.40, 0.08, 0.91];
+			addStem(rose2Pos, [0.28, -1.45, 0.02], root, 0.028, 3000);
+			addRose(rose2Pos, rose2Ax, 0.76, { petals: 20, variant: 'blush' });
+
+			const lavStalks = [
+				{ top: [-0.42, 1.38, -0.10], mid: [-0.24, 0.22, -0.04], base: [-0.26, 0.22, -0.06] },
+				{ top: [0.44, 1.34, -0.08], mid: [0.26, 0.20, -0.02], base: [0.28, 0.20, -0.04] },
+				{ top: [-0.88, 0.22, 0.00], mid: [-0.50, -0.58, -0.04], base: [-0.52, -0.56, -0.06] },
+				{ top: [0.88, 0.18, 0.00], mid: [0.50, -0.60, -0.04], base: [0.52, -0.58, -0.06] }
+			];
+			for (const s of lavStalks) {
+				addStem(s.base, [s.mid[0] * 0.45, (s.base[1] + root[1]) * 0.5, -0.12], root, 0.018, 2200, [0.20, 0.32, 0.22], [0.42, 0.56, 0.42]);
+				addStem(s.top, s.mid, s.base, 0.015, 1100, [0.24, 0.34, 0.28], [0.46, 0.58, 0.48]);
+				addLavenderSpike(s.base, s.top, s.mid, 0.98);
+			}
+
+			addLeaf([-0.16, -0.68, -0.08], [-0.58, 0.65, 0.48], 3.0, 0.88, 0.24);
+			addLeaf([0.18, -0.64, -0.08], [0.58, 0.65, 0.48], 0.1, 0.86, 0.24);
+			addLeaf([0.02, -0.78, 0.06], [0.02, 0.72, 0.68], 1.5, 0.78, 0.22);
+
+			addBouquetWrap(-1.48, 0.02, -0.12);
+			addConnections(5400, [1.0, 0.95, 0.95]);
 		}
 
 		// ============================================================================
