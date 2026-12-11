@@ -1533,7 +1533,10 @@ function frameLoop(now) {
 
   const meta = FLOWER_META[currentFlower];
   const asp = cv.width / cv.height;
-  const baseF = Math.min(meta.camW / meta.spanY, (meta.camW * asp) / meta.spanX);
+  const isPortrait = asp < 0.85;
+  const spanX = isPortrait ? meta.spanX * 0.84 : meta.spanX;
+  const camY = isPortrait ? meta.camY - 0.58 * (1.0 - asp) : meta.camY;
+  const baseF = Math.min(meta.camW / meta.spanY, (meta.camW * asp) / spanX);
 
   gl.depthMask(true);
   gl.clearColor(0, 0, 0, 1);
@@ -1545,7 +1548,7 @@ function frameLoop(now) {
   gl.uniform1f(U.uT, t);
   gl.uniform1f(U.uAsp, asp);
   gl.uniform1f(U.uCamW, meta.camW);
-  gl.uniform1f(U.uCamY, meta.camY);
+  gl.uniform1f(U.uCamY, camY);
   gl.uniform1f(U.uF, baseF * zoom.cur);
   gl.uniform1f(U.uPs, Math.max(1.45, (Math.min(cv.height, cv.width * 1.2) / 900) * 2.25 * Math.sqrt(zoom.cur)));
   gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55));

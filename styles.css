@@ -157,13 +157,21 @@ canvas {
   }
 
   .top-actions {
-    top: calc(max(14px, env(safe-area-inset-top, 14px)) + 48px);
-    gap: 6px;
+    top: calc(max(14px, env(safe-area-inset-top, 14px)) + 44px);
+    max-width: calc(100vw - 16px);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 5px;
+  }
+
+  .top-actions::-webkit-scrollbar {
+    display: none;
   }
 
   .top-btn {
     font-size: 11px;
-    padding: 6px 10px;
+    padding: 5px 9px;
   }
 
   #ui {
