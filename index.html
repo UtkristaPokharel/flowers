@@ -1481,8 +1481,9 @@ void main() {
     addEventListener('resize', resize);
     resize();
 
-    // Mouse, Touch Drag & Pinch-to-Zoom Controls
+    // Mouse, Touch Drag (360° Orbit) & Pinch-to-Zoom Controls
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    const orbit = { yaw: 0, targetYaw: 0, pitch: 0, targetPitch: 0 };
     const zoom = { cur: 1.0, target: 1.0 };
     let isDragging = false, lastX = 0, lastY = 0, pinchDist = 0;
 
@@ -1503,8 +1504,8 @@ void main() {
         const dy = (e.clientY - lastY) / Math.max(H, 1);
         lastX = e.clientX;
         lastY = e.clientY;
-        mouse.tx = clamp(mouse.tx + dx * 2.4, -1.4, 1.4);
-        mouse.ty = clamp(mouse.ty + dy * 2.4, -1.4, 1.4);
+        orbit.targetYaw += dx * Math.PI * 2.2;
+        orbit.targetPitch = clamp(orbit.targetPitch + dy * 2.4, -1.25, 1.25);
       }
     });
 
@@ -1579,10 +1580,12 @@ void main() {
 
       mouse.x += (mouse.tx - mouse.x) * 0.06;
       mouse.y += (mouse.ty - mouse.y) * 0.06;
+      orbit.yaw += (orbit.targetYaw - orbit.yaw) * 0.08;
+      orbit.pitch += (orbit.targetPitch - orbit.pitch) * 0.08;
       zoom.cur += (zoom.target - zoom.cur) * 0.08;
 
-      const ay = Math.sin(t * 0.23) * 0.10 + mouse.x * 0.32;
-      const ax = Math.sin(t * 0.17 + 1.0) * 0.04 + mouse.y * 0.18;
+      const ay = Math.sin(t * 0.23) * 0.08 + mouse.x * 0.22 + orbit.yaw;
+      const ax = Math.sin(t * 0.17 + 1.0) * 0.04 + mouse.y * 0.12 + orbit.pitch;
       const cy = Math.cos(ay), sy = Math.sin(ay);
       const cx = Math.cos(ax), sx = Math.sin(ax);
 
