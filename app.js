@@ -1196,17 +1196,49 @@ for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'u
   U[n] = gl.getUniformLocation(prog, n);
 }
 
-const B = {
-  pts: { b: gl.createBuffer(), n: 0 },
-  hair: { b: gl.createBuffer(), n: 0 },
-  fil: { b: gl.createBuffer(), n: 0 },
-  conn: { b: gl.createBuffer(), n: 0 }
-};
+const bufferCache = new Map();
+let B = null;
 
-function uploadBuf(slot, arr) {
-  gl.bindBuffer(gl.ARRAY_BUFFER, slot.b);
+function makeSlot(arr) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
-  slot.n = arr.length / 11;
+  return { b, n: arr.length / 11 };
+}
+
+function getOrBuildBuffers(key, wrapped) {
+  const cacheKey = `${key}:${wrapped ? 1 : 0}`;
+  const cached = bufferCache.get(cacheKey);
+  if (cached) return cached;
+
+  const meta = FLOWER_META[key];
+  seedRng(20261110);
+  clearBuffers();
+  meta.build();
+  if (wrapped) {
+    const isWide = key === 'lily' || key === 'sunflower';
+    const liftY = isWide ? 0.52 : key === 'lavender' ? -0.06 : 0.30;
+    const pullX = isWide ? 0.80 : 0.86;
+    for (const arr of [PTS, HAIR, FIL, CONN]) {
+      for (let i = 0; i < arr.length; i += 11) {
+        arr[i] = 0.02 + (arr[i] - 0.02) * pullX;
+        arr[i + 1] += liftY;
+        // Stems below -0.82 stay inside the cone; petals above drape naturally outside/in front of the paper lip
+        arr[i + 2] += 0.28 * smooth(-0.82, -0.15, arr[i + 1]);
+      }
+    }
+    addBouquetWrap(-1.48, 0.02, -0.02);
+  }
+
+  const entry = {
+    pts: makeSlot(PTS),
+    hair: makeSlot(HAIR),
+    fil: makeSlot(FIL),
+    conn: makeSlot(CONN)
+  };
+  clearBuffers();
+  bufferCache.set(cacheKey, entry);
+  return entry;
 }
 
 function bindBuf(o) {
@@ -1277,29 +1309,36 @@ function applyFlowerGeometry(key) {
     if (active) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   });
 
-  seedRng(20261110);
-  clearBuffers();
-  meta.build();
-  if (wrapEnabled) {
-    const isWide = key === 'lily' || key === 'sunflower';
-    const liftY = isWide ? 0.52 : key === 'lavender' ? -0.06 : 0.30;
-    const pullX = isWide ? 0.80 : 0.86;
-    for (const arr of [PTS, HAIR, FIL, CONN]) {
-      for (let i = 0; i < arr.length; i += 11) {
-        arr[i] = 0.02 + (arr[i] - 0.02) * pullX;
-        arr[i + 1] += liftY;
-        // Stems below -0.82 stay inside the cone; petals above drape naturally outside/in front of the paper lip
-        arr[i + 2] += 0.28 * smooth(-0.82, -0.15, arr[i + 1]);
+  B = getOrBuildBuffers(key, wrapEnabled);
+}
+
+// Pre-build remaining flowers in the background when idle so switching is instant
+let prewarmIndex = 0;
+function schedulePrewarm() {
+  const next = () => {
+    if (bloom.phase !== 'idle') {
+      setTimeout(next, 350);
+      return;
+    }
+    while (prewarmIndex < FLOWER_KEYS.length) {
+      const k = FLOWER_KEYS[prewarmIndex++];
+      const ck = `${k}:${wrapEnabled ? 1 : 0}`;
+      if (!bufferCache.has(ck)) {
+        getOrBuildBuffers(k, wrapEnabled);
+        break;
       }
     }
-    addBouquetWrap(-1.48, 0.02, -0.02);
-  }
-
-  uploadBuf(B.pts, PTS);
-  uploadBuf(B.hair, HAIR);
-  uploadBuf(B.fil, FIL);
-  uploadBuf(B.conn, CONN);
+    if (prewarmIndex < FLOWER_KEYS.length) {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(next, { timeout: 600 });
+      } else {
+        setTimeout(next, 120);
+      }
+    }
+  };
+  setTimeout(next, 2200);
 }
+schedulePrewarm();
 
 function transitionToFlower(key, dir = 1.0) {
   if (!FLOWER_META[key]) return;
@@ -1333,6 +1372,8 @@ wrapBtn.addEventListener('click', () => {
   wrapBtn.textContent = wrapEnabled ? 'Wrap: On' : 'Wrap: Off';
   wrapBtn.classList.toggle('active', wrapEnabled);
   applyFlowerGeometry(currentFlower);
+  prewarmIndex = 0;
+  schedulePrewarm();
 });
 
 quoteBtn.addEventListener('click', () => {
