@@ -586,11 +586,11 @@
 		function buildRoseScene() {
 			const root = [0.04, -2.55, -0.25];
 			const blooms = [
-				{ c: [-0.04, 0.26, 0.36], a: [-0.04, 0.34, 0.94], L: 1.02, petals: 24, variant: 'crimson' },
-				{ c: [-0.66, 0.72, 0.05], a: [-0.46, 0.48, 0.75], L: 0.86, petals: 21, variant: 'blush' },
-				{ c: [0.68, 0.56, 0.12], a: [0.46, 0.42, 0.78], L: 0.88, petals: 22, variant: 'coral' },
-				{ c: [-0.56, -0.68, 0.18], a: [-0.42, -0.18, 0.89], L: 0.84, petals: 20, variant: 'crimson' },
-				{ c: [0.60, -0.62, 0.14], a: [0.44, -0.16, 0.88], L: 0.82, petals: 20, variant: 'blush' }
+				{ c: [-0.02, 0.18, 0.34], a: [-0.04, 0.28, 0.96], L: 0.86, petals: 24, variant: 'crimson' },
+				{ c: [-0.76, 0.84, 0.06], a: [-0.46, 0.46, 0.76], L: 0.74, petals: 21, variant: 'blush' },
+				{ c: [0.78, 0.72, 0.10], a: [0.46, 0.40, 0.79], L: 0.76, petals: 22, variant: 'coral' },
+				{ c: [-0.72, -0.66, 0.16], a: [-0.44, -0.18, 0.88], L: 0.74, petals: 20, variant: 'crimson' },
+				{ c: [0.74, -0.60, 0.14], a: [0.46, -0.16, 0.87], L: 0.72, petals: 20, variant: 'blush' }
 			];
 			for (const b of blooms) {
 				const ax = norm(b.a);
@@ -866,9 +866,9 @@
 		function buildSunflowerScene() {
 			const root = [0.04, -2.58, -0.25];
 			const blooms = [
-				{ c: [-0.14, 0.54, 0.28], a: [-0.16, 0.24, 0.96], L: 1.08, rays: 30 },
-				{ c: [0.64, -0.10, 0.22], a: [0.42, 0.10, 0.90], L: 0.92, rays: 26 },
-				{ c: [-0.62, -0.58, 0.16], a: [-0.46, -0.16, 0.87], L: 0.86, rays: 24 }
+				{ c: [-0.28, 0.78, 0.26], a: [-0.14, 0.24, 0.96], L: 0.84, rays: 30 },
+				{ c: [0.76, 0.02, 0.18], a: [0.44, 0.10, 0.89], L: 0.74, rays: 26 },
+				{ c: [-0.66, -0.68, 0.14], a: [-0.44, -0.14, 0.89], L: 0.72, rays: 24 }
 			];
 			for (const b of blooms) {
 				const ax = norm(b.a);
@@ -1081,9 +1081,9 @@
 		function buildHydrangeaScene() {
 			const root = [0.02, -2.55, -0.22];
 			const heads = [
-				{ c: [-0.18, 0.48, 0.24], a: [-0.14, 0.34, 0.93], r: 0.76, hue: 'blue' },
-				{ c: [0.58, 0.14, 0.18], a: [0.38, 0.24, 0.89], r: 0.68, hue: 'pink' },
-				{ c: [-0.46, -0.46, 0.20], a: [-0.34, 0.08, 0.94], r: 0.64, hue: 'blue' }
+				{ c: [-0.24, 0.62, 0.22], a: [-0.14, 0.32, 0.94], r: 0.64, hue: 'blue' },
+				{ c: [0.66, 0.14, 0.18], a: [0.38, 0.22, 0.90], r: 0.58, hue: 'pink' },
+				{ c: [-0.54, -0.58, 0.18], a: [-0.34, 0.06, 0.94], r: 0.54, hue: 'blue' }
 			];
 			for (const h of heads) {
 				const ax = norm(h.a);
@@ -1216,35 +1216,35 @@
 		function buildBouquetScene() {
 			const root = [0.02, -2.72, -0.14];
 
-			const lilyPos = [-0.04, 0.22, 0.42];
-			const lilyAx = [-0.04, 0.26, 0.96];
+			const lilyPos = [-0.02, 0.18, 0.44];
+			const lilyAx = [-0.04, 0.22, 0.97];
 			addStem(lilyPos, [-0.02, -1.15, 0.14], root, 0.030, 3200);
-			addLily(lilyPos, lilyAx, 0.98, { n: 8500 });
+			addLily(lilyPos, lilyAx, 0.82, { n: 8500 });
 
-			const sunPos = [0.06, 1.04, 0.04];
+			const sunPos = [0.06, 1.18, 0.02];
 			const sunAx = [0.04, 0.36, 0.93];
 			addStem(sunPos, [0.05, -0.75, -0.06], root, 0.034, 3400);
-			addSunflower(sunPos, sunAx, 0.84, { rays: 26 });
+			addSunflower(sunPos, sunAx, 0.70, { rays: 26 });
 
-			const spidPos = [-0.70, 0.68, 0.14];
-			const spidAx = [-0.42, 0.66, 0.62];
+			const spidPos = [-0.82, 0.76, 0.12];
+			const spidAx = [-0.44, 0.64, 0.63];
 			addStem(spidPos, [-0.36, -0.95, -0.04], root, 0.024, 3000);
-			addSpiderUmbel(spidPos, spidAx, { count: 6, L: 0.54, pedicel: 0.15, forward: 0.22, ptsPerTepal: 1450 });
+			addSpiderUmbel(spidPos, spidAx, { count: 6, L: 0.48, pedicel: 0.14, forward: 0.22, ptsPerTepal: 1450 });
 
-			const hydPos = [0.72, 0.60, 0.14];
-			const hydAx = [0.42, 0.34, 0.84];
+			const hydPos = [0.84, 0.68, 0.12];
+			const hydAx = [0.44, 0.34, 0.83];
 			addStem(hydPos, [0.38, -0.95, -0.04], root, 0.032, 3200);
-			addHydrangeaHead(hydPos, hydAx, 0.60, 'blue');
+			addHydrangeaHead(hydPos, hydAx, 0.52, 'blue');
 
-			const rose1Pos = [-0.54, -0.34, 0.26];
-			const rose1Ax = [-0.40, 0.08, 0.91];
+			const rose1Pos = [-0.68, -0.34, 0.24];
+			const rose1Ax = [-0.44, 0.08, 0.89];
 			addStem(rose1Pos, [-0.28, -1.45, 0.02], root, 0.028, 3000);
-			addRose(rose1Pos, rose1Ax, 0.78, { petals: 20, variant: 'crimson' });
+			addRose(rose1Pos, rose1Ax, 0.68, { petals: 20, variant: 'crimson' });
 
-			const rose2Pos = [0.54, -0.32, 0.24];
-			const rose2Ax = [0.40, 0.08, 0.91];
+			const rose2Pos = [0.68, -0.32, 0.22];
+			const rose2Ax = [0.44, 0.08, 0.89];
 			addStem(rose2Pos, [0.28, -1.45, 0.02], root, 0.028, 3000);
-			addRose(rose2Pos, rose2Ax, 0.76, { petals: 20, variant: 'blush' });
+			addRose(rose2Pos, rose2Ax, 0.66, { petals: 20, variant: 'blush' });
 
 			const lavStalks = [
 				{ top: [-0.42, 1.38, -0.10], mid: [-0.24, 0.22, -0.04], base: [-0.26, 0.22, -0.06] },
