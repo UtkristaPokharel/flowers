@@ -873,9 +873,10 @@
     function buildSunflowerScene() {
       const root = [0.04, -2.58, -0.25];
       const blooms = [
-        { c: [-0.28, 0.78, 0.26], a: [-0.14, 0.24, 0.96], L: 0.84, rays: 30 },
-        { c: [0.76, 0.02, 0.18], a: [0.44, 0.10, 0.89], L: 0.74, rays: 26 },
-        { c: [-0.66, -0.68, 0.14], a: [-0.44, -0.14, 0.89], L: 0.72, rays: 24 }
+        { c: [-0.54, 0.82, 0.24], a: [-0.24, 0.26, 0.93], L: 0.76, rays: 28 },
+        { c: [0.64, 0.70, 0.20], a: [0.30, 0.24, 0.92], L: 0.72, rays: 26 },
+        { c: [-0.62, -0.52, 0.16], a: [-0.38, -0.10, 0.92], L: 0.70, rays: 24 },
+        { c: [0.58, -0.56, 0.16], a: [0.38, -0.10, 0.92], L: 0.70, rays: 24 }
       ];
       for (const b of blooms) {
         const ax = norm(b.a);
@@ -1229,20 +1230,25 @@
       addStem(lilyPos, [-0.02, -1.15, 0.14], root, 0.030, 3200);
       addLily(lilyPos, lilyAx, 0.82, { n: 8500 });
 
-      const sunPos = [0.06, 1.18, 0.02];
-      const sunAx = [0.04, 0.36, 0.93];
-      addStem(sunPos, [0.05, -0.75, -0.06], root, 0.034, 3400);
-      addSunflower(sunPos, sunAx, 0.70, { rays: 26 });
+      const sun1Pos = [-0.34, 1.24, 0.04];
+      const sun1Ax = [-0.16, 0.36, 0.92];
+      addStem(sun1Pos, [-0.16, -0.75, -0.04], root, 0.032, 3200);
+      addSunflower(sun1Pos, sun1Ax, 0.64, { rays: 24 });
 
-      const spidPos = [-0.82, 0.76, 0.12];
-      const spidAx = [-0.44, 0.64, 0.63];
-      addStem(spidPos, [-0.36, -0.95, -0.04], root, 0.024, 3000);
-      addSpiderUmbel(spidPos, spidAx, { count: 6, L: 0.48, pedicel: 0.14, forward: 0.22, ptsPerTepal: 1450 });
+      const sun2Pos = [0.42, 1.16, 0.02];
+      const sun2Ax = [0.20, 0.34, 0.92];
+      addStem(sun2Pos, [0.20, -0.75, -0.06], root, 0.032, 3200);
+      addSunflower(sun2Pos, sun2Ax, 0.62, { rays: 24 });
 
-      const hydPos = [0.84, 0.68, 0.12];
-      const hydAx = [0.44, 0.34, 0.83];
-      addStem(hydPos, [0.38, -0.95, -0.04], root, 0.032, 3200);
-      addHydrangeaHead(hydPos, hydAx, 0.52, 'blue');
+      const spidPos = [-0.90, 0.72, 0.14];
+      const spidAx = [-0.46, 0.62, 0.63];
+      addStem(spidPos, [-0.40, -0.95, -0.04], root, 0.024, 3000);
+      addSpiderUmbel(spidPos, spidAx, { count: 6, L: 0.46, pedicel: 0.14, forward: 0.22, ptsPerTepal: 1450 });
+
+      const hydPos = [0.92, 0.64, 0.14];
+      const hydAx = [0.46, 0.32, 0.83];
+      addStem(hydPos, [0.42, -0.95, -0.04], root, 0.032, 3200);
+      addHydrangeaHead(hydPos, hydAx, 0.50, 'blue');
 
       const rose1Pos = [-0.68, -0.34, 0.24];
       const rose1Ax = [-0.44, 0.08, 0.89];
