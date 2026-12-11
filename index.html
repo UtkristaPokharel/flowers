@@ -1117,7 +1117,7 @@
         const backFactor = 0.5 - 0.5 * Math.sin(th); // 0 in front (+z), 1 in back (-z)
         const pleat = 0.045 * Math.sin(th * 9.0 + u * 2.5) * u;
         const r = waistR * (0.95 - 0.08 * u) + (0.68 * Math.pow(u, 0.85) + pleat) * (0.62 + 0.42 * backFactor);
-        const hSpan = 0.48 + 1.65 * Math.pow(backFactor, 1.15);
+        const hSpan = 0.40 + 1.75 * Math.pow(backFactor, 1.75);
         const y = waistY + u * hSpan;
         const x = centerX + Math.cos(th) * r;
         const z = centerZ + Math.sin(th) * r * 0.48;
@@ -1139,7 +1139,7 @@
         const u = rand(); // 0 = bottom handle, 1 = upper cone rim
         const th = rnd(0, TAU);
         const backFactor = 0.5 - 0.5 * Math.sin(th);
-        const topY = waistY + 0.56 + 1.35 * Math.pow(backFactor, 1.15);
+        const topY = waistY + 0.44 + 1.48 * Math.pow(backFactor, 1.85);
         const y = -2.42 + u * (topY - (-2.42));
 
         let r;
@@ -1422,12 +1422,15 @@ void main() {
       clearBuffers();
       meta.build();
       if (wrapEnabled) {
-        const liftY = 0.36;
-        const pullX = 0.86;
+        const isWide = key === 'lily' || key === 'sunflower';
+        const liftY = isWide ? 0.52 : 0.34;
+        const pullX = isWide ? 0.80 : 0.86;
         for (const arr of [PTS, HAIR, FIL, CONN]) {
           for (let i = 0; i < arr.length; i += 11) {
             arr[i] = 0.02 + (arr[i] - 0.02) * pullX;
             arr[i + 1] += liftY;
+            // Stems below -1.15 stay inside the cone; petals above drape naturally outside/in front of the paper lip
+            arr[i + 2] += 0.28 * smooth(-1.15, -0.25, arr[i + 1]);
           }
         }
         addBouquetWrap(-1.48, 0.02, -0.02);
