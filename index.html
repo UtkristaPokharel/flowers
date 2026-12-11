@@ -1118,7 +1118,7 @@
         const backFactor = 0.5 - 0.5 * Math.sin(th); // 0 in front (+z), 1 in back (-z)
         const pleat = 0.045 * Math.sin(th * 9.0 + u * 2.5) * u;
         const r = waistR * (0.95 - 0.08 * u) + (0.68 * Math.pow(u, 0.85) + pleat) * (0.62 + 0.42 * backFactor);
-        const hSpan = 0.40 + 1.75 * Math.pow(backFactor, 1.75);
+        const hSpan = 0.68 + 1.48 * Math.pow(backFactor, 1.75);
         const y = waistY + u * hSpan;
         const x = centerX + Math.cos(th) * r;
         const z = centerZ + Math.sin(th) * r * 0.48;
@@ -1140,7 +1140,7 @@
         const u = rand(); // 0 = bottom handle, 1 = upper cone rim
         const th = rnd(0, TAU);
         const backFactor = 0.5 - 0.5 * Math.sin(th);
-        const topY = waistY + 0.44 + 1.48 * Math.pow(backFactor, 1.85);
+        const topY = waistY + 0.72 + 1.20 * Math.pow(backFactor, 1.85);
         const y = -2.42 + u * (topY - (-2.42));
 
         let r;
@@ -1230,25 +1230,25 @@
       addStem(lilyPos, [-0.02, -1.15, 0.14], root, 0.030, 3200);
       addLily(lilyPos, lilyAx, 0.82, { n: 8500 });
 
-      const sun1Pos = [-0.34, 1.24, 0.04];
-      const sun1Ax = [-0.16, 0.36, 0.92];
-      addStem(sun1Pos, [-0.16, -0.75, -0.04], root, 0.032, 3200);
-      addSunflower(sun1Pos, sun1Ax, 0.64, { rays: 24 });
+      const sun1Pos = [-0.88, 0.78, 0.12];
+      const sun1Ax = [-0.38, 0.28, 0.88];
+      addStem(sun1Pos, [-0.42, -0.75, -0.02], root, 0.032, 3200);
+      addSunflower(sun1Pos, sun1Ax, 0.62, { rays: 24 });
 
-      const sun2Pos = [0.42, 1.16, 0.02];
-      const sun2Ax = [0.20, 0.34, 0.92];
-      addStem(sun2Pos, [0.20, -0.75, -0.06], root, 0.032, 3200);
+      const sun2Pos = [0.88, 0.74, 0.12];
+      const sun2Ax = [0.38, 0.26, 0.89];
+      addStem(sun2Pos, [0.42, -0.75, -0.02], root, 0.032, 3200);
       addSunflower(sun2Pos, sun2Ax, 0.62, { rays: 24 });
 
-      const spidPos = [-0.90, 0.72, 0.14];
-      const spidAx = [-0.46, 0.62, 0.63];
-      addStem(spidPos, [-0.40, -0.95, -0.04], root, 0.024, 3000);
-      addSpiderUmbel(spidPos, spidAx, { count: 6, L: 0.46, pedicel: 0.14, forward: 0.22, ptsPerTepal: 1450 });
+      const spidPos = [-0.30, 1.18, 0.04];
+      const spidAx = [-0.18, 0.56, 0.81];
+      addStem(spidPos, [-0.16, -0.95, -0.04], root, 0.024, 3000);
+      addSpiderUmbel(spidPos, spidAx, { count: 6, L: 0.44, pedicel: 0.14, forward: 0.22, ptsPerTepal: 1450 });
 
-      const hydPos = [0.92, 0.64, 0.14];
-      const hydAx = [0.46, 0.32, 0.83];
-      addStem(hydPos, [0.42, -0.95, -0.04], root, 0.032, 3200);
-      addHydrangeaHead(hydPos, hydAx, 0.50, 'blue');
+      const hydPos = [0.34, 1.12, 0.06];
+      const hydAx = [0.22, 0.34, 0.91];
+      addStem(hydPos, [0.18, -0.95, -0.04], root, 0.032, 3200);
+      addHydrangeaHead(hydPos, hydAx, 0.48, 'blue');
 
       const rose1Pos = [-0.68, -0.34, 0.24];
       const rose1Ax = [-0.44, 0.08, 0.89];
@@ -1400,10 +1400,28 @@ void main() {
       bouquet: { label: 'Mixed Bouquet · Point-Lines', camW: 7.8, camY: 0.28, spanY: 2.95, spanX: 2.75, build: buildBouquetScene }
     };
 
+    function getSaved(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v !== null ? v : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function setSaved(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch {}
+    }
+
     const FLOWER_KEYS = Object.keys(FLOWER_META);
-    let currentFlower = 'lily';
-    let wrapEnabled = false;
+    const initialFlower = FLOWER_META[getSaved('flowers:selected', 'lily')] ? getSaved('flowers:selected', 'lily') : 'lily';
+    let currentFlower = initialFlower;
+    let wrapEnabled = getSaved('flowers:wrap', 'false') === 'true';
     const wrapBtn = document.getElementById('wrapBtn');
+    wrapBtn.textContent = wrapEnabled ? 'Wrap: On' : 'Wrap: Off';
+    wrapBtn.classList.toggle('active', wrapEnabled);
 
     // Bloom transition state machine: 'closing' -> swap -> 'opening' -> 'idle'
     const bloom = {
@@ -1417,6 +1435,7 @@ void main() {
       const meta = FLOWER_META[key];
       if (!meta) return;
       currentFlower = key;
+      setSaved('flowers:selected', key);
 
       document.querySelectorAll('.pill').forEach(btn => {
         const active = btn.dataset.flower === key;
@@ -1429,14 +1448,14 @@ void main() {
       meta.build();
       if (wrapEnabled) {
         const isWide = key === 'lily' || key === 'sunflower';
-        const liftY = isWide ? 0.52 : 0.34;
+        const liftY = isWide ? 0.52 : key === 'lavender' ? -0.06 : 0.30;
         const pullX = isWide ? 0.80 : 0.86;
         for (const arr of [PTS, HAIR, FIL, CONN]) {
           for (let i = 0; i < arr.length; i += 11) {
             arr[i] = 0.02 + (arr[i] - 0.02) * pullX;
             arr[i + 1] += liftY;
-            // Stems below -1.15 stay inside the cone; petals above drape naturally outside/in front of the paper lip
-            arr[i + 2] += 0.28 * smooth(-1.15, -0.25, arr[i + 1]);
+            // Stems below -0.82 stay inside the cone; petals above drape naturally outside/in front of the paper lip
+            arr[i + 2] += 0.28 * smooth(-0.82, -0.15, arr[i + 1]);
           }
         }
         addBouquetWrap(-1.48, 0.02, -0.02);
@@ -1476,6 +1495,7 @@ void main() {
 
     wrapBtn.addEventListener('click', () => {
       wrapEnabled = !wrapEnabled;
+      setSaved('flowers:wrap', String(wrapEnabled));
       wrapBtn.textContent = wrapEnabled ? 'Wrap: On' : 'Wrap: Off';
       wrapBtn.classList.toggle('active', wrapEnabled);
       applyFlowerGeometry(currentFlower);
@@ -1496,8 +1516,8 @@ void main() {
       bloom.phase = 'opening';
     });
 
-    // Load initial flower and unfurl on page open
-    applyFlowerGeometry('lily');
+    // Load saved flower and unfurl on page open
+    applyFlowerGeometry(initialFlower);
     bloom.phase = 'opening';
     bloom.progress = 0.0;
 
