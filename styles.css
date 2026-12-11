@@ -25,7 +25,7 @@ canvas {
 
 #ui {
   position: fixed;
-  bottom: max(16px, env(safe-area-inset-bottom, 16px));
+  top: max(14px, env(safe-area-inset-top, 14px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
@@ -79,11 +79,15 @@ canvas {
 
 .top-actions {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top, 12px));
-  right: 14px;
+  top: calc(max(14px, env(safe-area-inset-top, 14px)) + 52px);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 10;
   display: flex;
   align-items: center;
+  justify-content: center;
+  max-width: calc(100vw - 20px);
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -117,7 +121,7 @@ canvas {
 
 .quote {
   position: fixed;
-  top: 56px;
+  bottom: max(20px, env(safe-area-inset-bottom, 20px));
   left: 50%;
   transform: translateX(-50%);
   width: min(90vw, 560px);
@@ -147,20 +151,13 @@ canvas {
 
 @media (max-width: 640px) {
   .quote {
-    top: max(14px, env(safe-area-inset-top, 14px));
+    bottom: max(18px, env(safe-area-inset-bottom, 18px));
     width: calc(100vw - 32px);
     font-size: 13.5px;
   }
 
   .top-actions {
-    top: auto;
-    right: auto;
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: calc(max(16px, env(safe-area-inset-bottom, 16px)) + 52px);
-    max-width: calc(100vw - 20px);
-    flex-wrap: wrap;
-    justify-content: center;
+    top: calc(max(14px, env(safe-area-inset-top, 14px)) + 48px);
     gap: 6px;
   }
 
