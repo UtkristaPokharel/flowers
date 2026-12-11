@@ -155,6 +155,7 @@
 <body>
   <div class="top-actions">
     <button id="wrapBtn" class="top-btn" type="button">Wrap: Off</button>
+    <button id="resetView" class="top-btn" type="button">Reset</button>
     <button id="replay" class="top-btn" type="button">Bloom again &#8635;</button>
   </div>
   <canvas id="gl"></canvas>
@@ -1454,6 +1455,14 @@ void main() {
       wrapBtn.textContent = wrapEnabled ? 'Wrap: On' : 'Wrap: Off';
       wrapBtn.classList.toggle('active', wrapEnabled);
       applyFlowerGeometry(currentFlower);
+    });
+
+    document.getElementById('resetView').addEventListener('click', () => {
+      orbit.targetYaw = 0;
+      orbit.targetPitch = 0;
+      mouse.tx = 0;
+      mouse.ty = 0;
+      zoom.target = 1.0;
     });
 
     document.getElementById('replay').addEventListener('click', () => {
