@@ -1272,7 +1272,7 @@ function getSaved(key, fallback) {
 function setSaved(key, val) {
   try {
     localStorage.setItem(key, val);
-  } catch {}
+  } catch { }
 }
 
 const FLOWER_KEYS = Object.keys(FLOWER_META);
